@@ -1,7 +1,7 @@
 ---
 import { getCollection, type CollectionEntry } from "astro:content";
 import Layout from "../../../layouts/Layout.astro";
-import { SECTION_META } from "../../../lib/sections";
+import { SECTION_META, RESOURCE_TYPE_LABELS } from "../../../lib/sections";
 import { CATEGORIES, CATEGORY_SORT, categorySlugOf, type CategorizedSection, type Category } from "../../../lib/categories";
 
 export async function getStaticPaths() {
@@ -30,6 +30,12 @@ const topics = entries
       ? (a.data.order ?? 0) - (b.data.order ?? 0)
       : a.data.title.localeCompare(b.data.title)
   );
+
+// When a category holds exactly one topic (every category under General
+// Resources, plus Parsha's Shnayim Mikra), skip the pointless extra click
+// through a one-item topic list — show that topic's resources directly on
+// this page instead, matching src/pages/[section]/[...slug].astro's layout.
+const soleTopic = topics.length === 1 ? topics[0] : null;
 ---
 
 <Layout title={`${category.title} — ${meta.title}`}>
@@ -38,17 +44,44 @@ const topics = entries
     <a href={`${import.meta.env.BASE_URL}${section}/`}>{meta.title}</a>
   </p>
   <h1><span aria-hidden="true">{category.emoji}</span> {category.title}</h1>
-  <ul class="topic-list">
-    {
-      topics.map((entry) => (
-        <li>
-          <a href={`${import.meta.env.BASE_URL}${section}/${entry.id}/`}>{entry.data.title}</a>
-          <span class="badge">
-            {entry.data.resources.length} resource{entry.data.resources.length === 1 ? "" : "s"}
-          </span>
-          {entry.data.description && <div class="resource-meta">{entry.data.description}</div>}
-        </li>
-      ))
-    }
-  </ul>
+  {
+    soleTopic ? (
+      <>
+        {soleTopic.data.title !== category.title && <h2>{soleTopic.data.title}</h2>}
+        {soleTopic.data.description && <p>{soleTopic.data.description}</p>}
+        {soleTopic.data.resources.length === 0 ? (
+          <p class="empty-state">No resources yet.</p>
+        ) : (
+          <ul class="resource-list">
+            {soleTopic.data.resources.map((r) => (
+              <li>
+                <div>
+                  <a class="resource-title" href={r.url} target="_blank" rel="noopener noreferrer">
+                    {r.title}
+                  </a>
+                  <span class="badge">{RESOURCE_TYPE_LABELS[r.type] ?? r.type}</span>
+                </div>
+                <div class="resource-meta">
+                  {[r.author, r.language, r.format].filter(Boolean).join(" · ")}
+                </div>
+                {r.description && <div class="resource-desc">{r.description}</div>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
+    ) : (
+      <ul class="topic-list">
+        {topics.map((entry) => (
+          <li>
+            <a href={`${import.meta.env.BASE_URL}${section}/${entry.id}/`}>{entry.data.title}</a>
+            <span class="badge">
+              {entry.data.resources.length} resource{entry.data.resources.length === 1 ? "" : "s"}
+            </span>
+            {entry.data.description && <div class="resource-meta">{entry.data.description}</div>}
+          </li>
+        ))}
+      </ul>
+    )
+  }
 </Layout>

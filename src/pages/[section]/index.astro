@@ -50,7 +50,9 @@ const grouped = isCategorized
               <span aria-hidden="true">{category.emoji}</span> {category.title}
             </a>
             <span class="badge">
-              {topics.length} topic{topics.length === 1 ? "" : "s"}
+              {topics.length === 1
+                ? `${topics[0].data.resources.length} resource${topics[0].data.resources.length === 1 ? "" : "s"}`
+                : `${topics.length} topic${topics.length === 1 ? "" : "s"}`}
             </span>
           </li>
         ))}
