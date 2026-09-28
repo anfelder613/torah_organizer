@@ -1,0 +1,24 @@
+title: "Halacha"
+description: "Sites focused on practical halacha — sourced summaries, Q&A, and kashrus."
+resources:
+  - title: "Peninei Halakha"
+    url: "https://ph.yhb.org.il/en/"
+    type: article
+    author: "Rabbi Eliezer Melamed"
+    description: "Rav Melamed's full halacha series, in Hebrew and English."
+  - title: "Halachipedia"
+    url: "https://halachipedia.com/"
+    type: article
+    description: "Sourced halacha summaries by topic — see also our own Halacha → Halachipedia page for a fuller writeup."
+  - title: "Din Online"
+    url: "https://dinonline.org/"
+    type: article
+    description: "Halacha Q&A with sources."
+  - title: "cRc — Chicago Rabbinical Council"
+    url: "https://askcrc.org/"
+    type: article
+    description: "Kashrus and practical halacha articles."
+  - title: "Star-K"
+    url: "https://www.star-k.org/"
+    type: article
+    description: "Kashrus and practical halacha articles."

@@ -1,0 +1,15 @@
+title: "Seforim Purchases"
+description: "Publishers and retailers for buying seforim."
+resources:
+  - title: "ArtScroll"
+    url: "https://www.artscroll.com/"
+    type: sefer-purchase
+  - title: "Koren Publishers"
+    url: "https://korenpub.com/"
+    type: sefer-purchase
+  - title: "Feldheim"
+    url: "https://www.feldheim.com/"
+    type: sefer-purchase
+  - title: "Eichler's"
+    url: "https://www.eichlers.com/"
+    type: sefer-purchase

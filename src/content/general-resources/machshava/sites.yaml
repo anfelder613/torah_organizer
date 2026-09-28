@@ -1,0 +1,21 @@
+title: "Machshava"
+description: "Sites focused on Jewish thought — emunah, hashkafa, and the big questions."
+resources:
+  - title: "18Forty"
+    url: "https://18forty.org/"
+    type: shiur
+    format: audio
+    description: "Podcasts and essays on emunah and big questions."
+  - title: "The Lehrhaus"
+    url: "https://thelehrhaus.com/"
+    type: article
+    description: "Modern Orthodox essays."
+  - title: "Tradition Online"
+    url: "https://traditiononline.org/"
+    type: article
+    description: "The RCA's journal of Orthodox Jewish thought, and its companion blog."
+  - title: "Rabbi Sacks Legacy"
+    url: "https://rabbisacks.org/"
+    type: article
+    author: "Rabbi Lord Jonathan Sacks"
+    description: "Covenant & Conversation and more — see also our own Rabbanim → Rabbi Jonathan Sacks page."

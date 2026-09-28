@@ -1,0 +1,23 @@
+title: "Shiurim & General Torah Content"
+description: "General-purpose Orthodox Torah sites covering a broad range of topics, not limited to one section of this index."
+resources:
+  - title: "Chabad.org"
+    url: "https://www.chabad.org/"
+    type: shiur
+    description: "Huge library across every topic, strong on Chassidus and parsha."
+  - title: "Aish.com"
+    url: "https://www.aish.com/"
+    type: shiur
+    description: "Accessible articles and videos."
+  - title: "Ohr Somayach"
+    url: "https://ohr.edu/"
+    type: shiur
+    description: "Parsha sheets, halacha, and hashkafa."
+  - title: "Torah.org"
+    url: "https://torah.org/"
+    type: article
+    description: "Long-running email series and articles."
+  - title: "World Mizrachi"
+    url: "https://mizrachi.org/"
+    type: shiur
+    description: "Religious Zionist shiurim and publications."

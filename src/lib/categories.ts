@@ -8,7 +8,7 @@
 // below) — irrelevant for Shnayim Mikra since it holds a single topic. Gemara has
 // its own page structure (masechta/perek/daf), so it doesn't use this module.
 
-export type CategorizedSection = "halacha" | "machshava" | "parsha";
+export type CategorizedSection = "halacha" | "machshava" | "parsha" | "general-resources";
 
 export interface Category {
   slug: string;
@@ -43,6 +43,15 @@ export const CATEGORIES: Record<CategorizedSection, Category[]> = {
     { slug: "devarim", title: "Devarim", emoji: "📜" },
     { slug: "shnayim-mikra", title: "Shnayim Mikra", emoji: "📚" },
   ],
+  "general-resources": [
+    { slug: "shiurim-general-torah", title: "Shiurim & General Torah Content", emoji: "🎧" },
+    { slug: "gemara-daf-yomi", title: "Gemara & Daf Yomi", emoji: "📜" },
+    { slug: "halacha", title: "Halacha", emoji: "⚖️" },
+    { slug: "machshava", title: "Machshava", emoji: "💭" },
+    { slug: "parsha", title: "Parsha", emoji: "📖" },
+    { slug: "text-libraries-research", title: "Text Libraries & Research Tools", emoji: "🔎" },
+    { slug: "seforim-purchases", title: "Seforim Purchases", emoji: "📚" },
+  ],
 };
 
 // Halacha/Machshava topics sort alphabetically within a category; Parsha sorts by
@@ -51,6 +60,7 @@ export const CATEGORY_SORT: Record<CategorizedSection, "alphabetical" | "order">
   halacha: "alphabetical",
   machshava: "alphabetical",
   parsha: "order",
+  "general-resources": "alphabetical",
 };
 
 /** The category slug is the first path segment of a nested content collection entry id. */

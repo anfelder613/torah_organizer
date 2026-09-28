@@ -1,0 +1,17 @@
+title: "Parsha"
+description: "Sites dedicated to weekly parsha content."
+resources:
+  - title: "TorahWeb"
+    url: "https://torahweb.org/"
+    type: article
+    description: "Weekly divrei Torah from RIETS roshei yeshiva."
+  - title: "Aleph Beta"
+    url: "https://www.alephbeta.org/"
+    type: shiur
+    format: video
+    author: "Rabbi David Fohrman"
+    description: "Parsha videos with a literary, narrative-driven approach — see also our own Rabbanim → Rabbi David Fohrman page."
+  - title: "Ohr Torah Stone"
+    url: "https://ots.org.il/"
+    type: article
+    description: "Weekly parsha content from OTS's network of educators."

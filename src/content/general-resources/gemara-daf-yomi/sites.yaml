@@ -1,0 +1,19 @@
+title: "Gemara & Daf Yomi"
+description: "Sites dedicated to learning Gemara on the Daf Yomi cycle or in depth."
+resources:
+  - title: "Hadran"
+    url: "https://hadran.org.il/"
+    type: shiur
+    description: "Daily Daf Yomi shiurim, clear and structured; the first site to offer a woman-taught daily Talmud class."
+  - title: "Dirshu"
+    url: "https://dirshu.co.il/"
+    type: shiur
+    description: "Daf Yomi and Mishnah Berurah (Daf HaYomi B'Halacha) learning programs."
+  - title: "Steinsaltz Center"
+    url: "https://steinsaltz-center.org/"
+    type: shiur
+    description: "Rabbi Adin Steinsaltz's commentary and daf-learning resources."
+  - title: "Yeshivat Har Etzion — Virtual Beit Midrash"
+    url: "https://etzion.org.il/en"
+    type: shiur
+    description: "In-depth Gemara and Tanach shiurim from Yeshivat Har Etzion's roshei yeshiva."

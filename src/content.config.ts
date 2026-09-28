@@ -82,4 +82,20 @@ const googleDocs = defineCollection({
   schema: topicSchema,
 });
 
-export const collections = { halacha, machshava, parsha, gemara, rabbanim, "google-docs": googleDocs };
+// Categorized like halacha/machshava/parsha, but each "topic" here is really a
+// curated list of external Orthodox Torah websites/orgs rather than per-topic
+// shiurim — see src/lib/categories.ts for its category list.
+const generalResources = defineCollection({
+  loader: glob({ pattern: "**/*.yaml", base: "./src/content/general-resources" }),
+  schema: topicSchema,
+});
+
+export const collections = {
+  halacha,
+  machshava,
+  parsha,
+  gemara,
+  rabbanim,
+  "google-docs": googleDocs,
+  "general-resources": generalResources,
+};

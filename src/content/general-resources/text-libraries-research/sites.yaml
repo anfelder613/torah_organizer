@@ -1,0 +1,29 @@
+title: "Text Libraries & Research Tools"
+description: "Digitized seforim, primary-source text tools, and search databases."
+resources:
+  - title: "Sefaria"
+    url: "https://www.sefaria.org/"
+    type: other
+    description: "Free digital library of Jewish texts and commentaries, with cross-linking between sources."
+  - title: "HebrewBooks.org"
+    url: "https://hebrewbooks.org/"
+    type: other
+    language: hebrew
+    description: "Free scans of thousands of seforim."
+  - title: "AlHaTorah"
+    url: "https://alhatorah.org/"
+    type: other
+    description: "Mikraot Gedolot and Tanach study tools."
+  - title: "Dicta"
+    url: "https://dicta.org.il/"
+    type: other
+    description: "Hebrew text search, diacritization, and analysis tools."
+  - title: "Otzar HaChochma"
+    url: "https://www.otzar.org/"
+    type: other
+    language: hebrew
+    description: "One of the largest digital seforim libraries — subscription required; a limited free preview is available per sefer."
+  - title: "Bar-Ilan Responsa Project"
+    url: "https://www.biu.ac.il/en/about-bar-ilan/jewish-heritage/responsa-project"
+    type: other
+    description: "The largest searchable database of Torah literature and responsa — subscription required."
