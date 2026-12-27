@@ -23,8 +23,10 @@ const { title } = Astro.props;
         <a href={`${import.meta.env.BASE_URL}rabbanim/`}>Rabbanim</a>
         <a href={`${import.meta.env.BASE_URL}google-docs/`}>Google Docs</a>
         <a href={`${import.meta.env.BASE_URL}general-resources/`}>General Resources</a>
-        <a href={`${import.meta.env.BASE_URL}search/`}>Search</a>
       </nav>
+      <form class="site-search" action={`${import.meta.env.BASE_URL}search/`} method="get" role="search">
+        <input type="search" name="q" placeholder="Search…" aria-label="Search resources" />
+      </form>
     </header>
     <main>
       <slot />
@@ -88,6 +90,38 @@ const { title } = Astro.props;
   }
   header nav a:hover {
     color: var(--accent);
+  }
+  .site-search input {
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 0.35rem 0.7rem;
+    width: 12rem;
+    max-width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .site-search input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .home-search {
+    margin: 1.25rem 0 1.75rem;
+  }
+  .home-search input {
+    width: 100%;
+    font: inherit;
+    font-size: 1.05rem;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .home-search input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
   }
   main {
     max-width: 46rem;

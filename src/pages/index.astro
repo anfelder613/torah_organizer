@@ -46,6 +46,9 @@ const sections = [
     A curated index of articles, shiurim, seforim, and WhatsApp groups —
     organized by topic across Halacha, Machshava, and Parsha.
   </p>
+  <form class="home-search" action={`${import.meta.env.BASE_URL}search/`} method="get" role="search">
+    <input type="search" name="q" placeholder="Search all resources — rabbis, topics, titles…" aria-label="Search resources" />
+  </form>
   <ul class="topic-list">
     {
       sections.map((s) => (
