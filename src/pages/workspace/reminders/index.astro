@@ -1,0 +1,154 @@
+---
+import WorkspaceShell from "../../../components/WorkspaceShell.astro";
+---
+
+<WorkspaceShell title="Reminders — My Torah Workspace" current="reminders">
+  <h1>⏰ Reminders</h1>
+
+  <form class="ws-form" id="rem-form">
+    <input type="hidden" name="id" />
+    <label>Remind me to…<input name="title" required placeholder="e.g. Review Berachot 2a before chavrusa" /></label>
+    <div class="row">
+      <label>Date<input name="date" type="date" required /></label>
+      <label>Time (optional)<input name="time" type="time" /></label>
+    </div>
+    <label>Note (optional)<input name="note" /></label>
+    <div class="ws-actions">
+      <button class="ws-btn" type="submit" id="submit-btn">Add reminder</button>
+      <button class="ws-btn secondary" type="button" id="cancel-edit" hidden>Cancel edit</button>
+    </div>
+  </form>
+
+  <div class="ws-actions" style="margin-bottom:1rem">
+    <button class="ws-btn small secondary" id="ics-all">📆 Add all upcoming to my calendar</button>
+  </div>
+  <p class="resource-meta">
+    “Add to calendar” downloads a calendar file — open it and your phone/computer calendar will alert you at the
+    reminder's time (or 9:00 AM that day if no time is set).
+  </p>
+
+  <div id="groups"></div>
+</WorkspaceShell>
+
+<script>
+  import { load, update, uid, esc, fmtDate, todayISO, downloadFile, remindersToICS, type Reminder } from "../../../lib/workspace";
+
+  const form = document.getElementById("rem-form") as HTMLFormElement;
+  const cancel = document.getElementById("cancel-edit")!;
+  const submitBtn = document.getElementById("submit-btn")!;
+  const field = (n: string) => form.elements.namedItem(n) as HTMLInputElement;
+
+  field("date").value = todayISO();
+
+  function resetForm() {
+    form.reset();
+    field("id").value = "";
+    field("date").value = todayISO();
+    cancel.hidden = true;
+    submitBtn.textContent = "Add reminder";
+  }
+
+  const fmtTime = (t?: string) => {
+    if (!t) return "";
+    const [h, m] = t.split(":").map(Number);
+    return new Date(2000, 0, 1, h, m).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  };
+  const sortKey = (r: Reminder) => `${r.date}T${r.time ?? "00:00"}`;
+
+  function item(r: Reminder, cls: string) {
+    return `<li data-id="${esc(r.id)}" class="${cls}${r.done ? " is-done" : ""}">
+      <div><span class="resource-title">${esc(r.title)}</span></div>
+      <div class="resource-meta">${esc(fmtDate(r.date))}${r.time ? ` · ${esc(fmtTime(r.time))}` : ""}</div>
+      ${r.note ? `<div class="resource-desc">${esc(r.note)}</div>` : ""}
+      <div class="ws-actions">
+        <button class="ws-btn small${r.done ? " secondary" : ""}" data-act="toggle">${r.done ? "Undo" : "✓ Done"}</button>
+        ${r.done ? "" : `<button class="ws-btn small secondary" data-act="ics">📆 Add to calendar</button>`}
+        <button class="ws-btn small secondary" data-act="edit">Edit</button>
+        <button class="ws-btn small danger" data-act="delete">Delete</button>
+      </div>
+    </li>`;
+  }
+
+  function render() {
+    const t = todayISO();
+    const all = [...load().reminders].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    const open = all.filter((r) => !r.done);
+    const groups: [string, Reminder[], string][] = [
+      ["Overdue", open.filter((r) => r.date < t), "is-overdue"],
+      ["Today", open.filter((r) => r.date === t), "is-today"],
+      ["Upcoming", open.filter((r) => r.date > t), ""],
+      ["Done", all.filter((r) => r.done).reverse(), ""],
+    ];
+    const html = groups
+      .filter(([, list]) => list.length)
+      .map(([name, list, cls]) => `<h2>${name} <span class="badge">${list.length}</span></h2><ul class="resource-list">${list.map((r) => item(r, cls)).join("")}</ul>`)
+      .join("");
+    document.getElementById("groups")!.innerHTML = html || `<p class="empty-state">No reminders yet — add one above.</p>`;
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const id = String(fd.get("id") || "");
+    const entry = {
+      title: String(fd.get("title")).trim(),
+      date: String(fd.get("date")),
+      time: String(fd.get("time") || "") || undefined,
+      note: String(fd.get("note") || "").trim() || undefined,
+    };
+    update((ws) => {
+      if (id) {
+        const r = ws.reminders.find((x) => x.id === id);
+        if (r) Object.assign(r, entry);
+      } else {
+        ws.reminders.push({ id: uid(), done: false, ...entry });
+      }
+    });
+    resetForm();
+    render();
+  });
+  cancel.addEventListener("click", resetForm);
+
+  document.getElementById("groups")!.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest("button[data-act]") as HTMLButtonElement | null;
+    if (!btn) return;
+    const id = btn.closest("li")!.dataset.id!;
+    const r = load().reminders.find((x) => x.id === id);
+    if (!r) return;
+    switch (btn.dataset.act) {
+      case "toggle":
+        update((ws) => {
+          const x = ws.reminders.find((y) => y.id === id);
+          if (x) x.done = !x.done;
+        });
+        break;
+      case "ics":
+        downloadFile(`reminder-${r.date}.ics`, remindersToICS([r]), "text/calendar");
+        return;
+      case "edit":
+        field("id").value = r.id;
+        field("title").value = r.title;
+        field("date").value = r.date;
+        field("time").value = r.time ?? "";
+        field("note").value = r.note ?? "";
+        cancel.hidden = false;
+        submitBtn.textContent = "Update reminder";
+        form.scrollIntoView({ behavior: "smooth" });
+        return;
+      case "delete":
+        if (!confirm("Delete this reminder?")) return;
+        update((ws) => (ws.reminders = ws.reminders.filter((x) => x.id !== id)));
+        break;
+    }
+    render();
+  });
+
+  document.getElementById("ics-all")!.addEventListener("click", () => {
+    const t = todayISO();
+    const upcoming = load().reminders.filter((r) => !r.done && r.date >= t);
+    if (!upcoming.length) return alert("No upcoming reminders to add.");
+    downloadFile(`torah-reminders-${t}.ics`, remindersToICS(upcoming), "text/calendar");
+  });
+
+  render();
+</script>

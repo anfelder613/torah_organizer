@@ -1,0 +1,81 @@
+---
+import WorkspaceShell from "../../components/WorkspaceShell.astro";
+const base = import.meta.env.BASE_URL;
+---
+
+<WorkspaceShell title="My Torah Workspace" current="home">
+  <h1>My Torah Workspace</h1>
+  <p>Your personal space: links you've saved, your learning plan, and reminders.</p>
+
+  <ul class="topic-list">
+    <li>
+      <a href={`${base}workspace/saved-links/`}>🔖 Saved Links</a>
+      <span class="badge" id="count-links"></span>
+      <div class="resource-meta">Shiurim, articles, and sites you want to keep handy.</div>
+    </li>
+    <li>
+      <a href={`${base}workspace/learning-plan/`}>🗓️ Learning Plan</a>
+      <span class="badge" id="count-plan"></span>
+      <div class="resource-meta">What you're learning and when — calendar, top priorities, and spreadsheet views.</div>
+    </li>
+    <li>
+      <a href={`${base}workspace/reminders/`}>⏰ Reminders</a>
+      <span class="badge" id="count-reminders"></span>
+      <div class="resource-meta">Dated reminders, with “Add to calendar” so your phone can alert you.</div>
+    </li>
+  </ul>
+
+  <h2>Backup &amp; move</h2>
+  <p class="resource-meta">
+    Your workspace is stored in this browser only. Export it to a file to back it up, or import that file on
+    another device (import replaces what's there).
+  </p>
+  <div class="ws-actions">
+    <button class="ws-btn" id="export">Export workspace</button>
+    <label class="ws-btn secondary" for="import-file" style="display:inline-block">Import workspace…</label>
+    <input type="file" id="import-file" accept="application/json,.json" hidden />
+  </div>
+  <p id="import-msg" class="resource-meta" role="status"></p>
+</WorkspaceShell>
+
+<script>
+  import { load, save, todayISO, downloadFile } from "../../lib/workspace";
+
+  function renderCounts() {
+    const ws = load();
+    const t = todayISO();
+    const due = ws.reminders.filter((r) => !r.done && r.date <= t).length;
+    const open = ws.plan.filter((p) => p.status !== "done").length;
+    document.getElementById("count-links")!.textContent = `${ws.links.length} saved`;
+    document.getElementById("count-plan")!.textContent = `${open} open`;
+    document.getElementById("count-reminders")!.textContent = due
+      ? `${due} due`
+      : `${ws.reminders.filter((r) => !r.done).length} upcoming`;
+  }
+  renderCounts();
+
+  document.getElementById("export")!.addEventListener("click", () => {
+    downloadFile(`torah-workspace-${todayISO()}.json`, JSON.stringify(load(), null, 2), "application/json");
+  });
+
+  document.getElementById("import-file")!.addEventListener("change", async (e) => {
+    const input = e.target as HTMLInputElement;
+    const msg = document.getElementById("import-msg")!;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || !Array.isArray(data.links) || !Array.isArray(data.plan) || !Array.isArray(data.reminders)) {
+        throw new Error("not a workspace file");
+      }
+      if (!confirm("Replace your current workspace with this file?")) return;
+      save({ version: 1, links: data.links, plan: data.plan, reminders: data.reminders });
+      msg.textContent = "Imported.";
+      renderCounts();
+    } catch {
+      msg.textContent = "That file isn't a valid workspace export.";
+    } finally {
+      input.value = "";
+    }
+  });
+</script>

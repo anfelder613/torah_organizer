@@ -212,6 +212,17 @@ Consult these before working on related tasks:
   keep it that way (no search service, no framework). Primary navigation is still
   Section → Topic → Resources.
 
+## My Torah Workspace (browser-only personal area)
+
+`src/pages/workspace/` (added 2026-12-27 at the curator's request) is a personal area with
+three folders: Saved Links, Learning Plan (calendar / top-priorities / spreadsheet views),
+and Reminders (with `.ics` "Add to calendar" export). Its data lives **only in the
+visitor's browser** (`localStorage`, key `torah-workspace-v1`) via `src/lib/workspace.ts` —
+never in YAML or the public repo, and there's still no backend or login. Export/Import
+(JSON) on the workspace Overview page is the only backup/sync path. Keep it vanilla
+`<script>` code (no framework), and if the stored shape changes, bump the key/version and
+migrate rather than silently dropping fields.
+
 ## Things to avoid (explicit non-goals — see PRD §4 for full list)
 
 - User accounts, login, or any multi-editor workflow.

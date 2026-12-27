@@ -1,0 +1,375 @@
+---
+import WorkspaceShell from "../../../components/WorkspaceShell.astro";
+---
+
+<WorkspaceShell title="Learning Plan — My Torah Workspace" current="plan">
+  <h1>🗓️ Learning Plan</h1>
+
+  <form class="ws-form" id="plan-form">
+    <input type="hidden" name="id" />
+    <label>What are you learning?<input name="title" required placeholder="e.g. Berachot Perek 1, Mesillat Yesharim ch. 3" /></label>
+    <div class="row">
+      <label>Date<input name="date" type="date" /></label>
+      <label>Priority
+        <select name="priority">
+          <option value="high">High</option>
+          <option value="medium" selected>Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </label>
+      <label>Status
+        <select name="status">
+          <option value="todo">Not started</option>
+          <option value="doing">In progress</option>
+          <option value="done">Done</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label>Link (optional)<input name="url" type="url" placeholder="https://…" /></label>
+      <label>Notes (optional)<input name="notes" /></label>
+    </div>
+    <div class="ws-actions">
+      <button class="ws-btn" type="submit" id="submit-btn">Add to plan</button>
+      <button class="ws-btn secondary" type="button" id="cancel-edit" hidden>Cancel edit</button>
+      <button class="ws-btn danger" type="button" id="delete-edit" hidden>Delete</button>
+    </div>
+  </form>
+
+  <div class="ws-view-tabs" role="toolbar" aria-label="View">
+    <button type="button" data-view="calendar">📅 Calendar</button>
+    <button type="button" data-view="priorities">⭐ Top Priorities</button>
+    <button type="button" data-view="sheet">📊 Spreadsheet</button>
+  </div>
+
+  <section id="view-calendar" hidden>
+    <div class="cal-head">
+      <button class="ws-btn small secondary" id="cal-prev" aria-label="Previous month">‹ Prev</button>
+      <strong id="cal-title"></strong>
+      <button class="ws-btn small secondary" id="cal-next" aria-label="Next month">Next ›</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <p class="resource-meta">Click a day to plan something for it; click an item to edit it.</p>
+    <div id="undated"></div>
+  </section>
+
+  <section id="view-priorities" hidden></section>
+
+  <section id="view-sheet" hidden>
+    <div class="ws-actions" style="margin-bottom:0.6rem">
+      <button class="ws-btn small" id="add-row">+ Add row</button>
+      <button class="ws-btn small secondary" id="csv">Download CSV</button>
+    </div>
+    <div class="ws-table-wrap ws">
+      <table class="ws-table">
+        <thead>
+          <tr>
+            <th data-sort="title">Title</th>
+            <th data-sort="date">Date</th>
+            <th data-sort="priority">Priority</th>
+            <th data-sort="status">Status</th>
+            <th data-sort="url">Link</th>
+            <th data-sort="notes">Notes</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="sheet-body"></tbody>
+      </table>
+    </div>
+    <p class="resource-meta">Edit any cell directly — changes save automatically. Click a column header to sort.</p>
+  </section>
+</WorkspaceShell>
+
+<script>
+  import { load, update, uid, esc, safeUrl, fmtDate, todayISO, downloadFile, type PlanItem } from "../../../lib/workspace";
+
+  const PRIO_RANK = { high: 0, medium: 1, low: 2 } as const;
+  const PRIO_LABEL = { high: "High", medium: "Medium", low: "Low" } as const;
+  const STATUS_LABEL = { todo: "Not started", doing: "In progress", done: "Done" } as const;
+
+  const form = document.getElementById("plan-form") as HTMLFormElement;
+  const cancel = document.getElementById("cancel-edit")!;
+  const del = document.getElementById("delete-edit")!;
+  const submitBtn = document.getElementById("submit-btn")!;
+  const field = (n: string) => form.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement;
+
+  // ---------- form ----------
+  function resetForm() {
+    form.reset();
+    field("id").value = "";
+    cancel.hidden = true;
+    del.hidden = true;
+    submitBtn.textContent = "Add to plan";
+  }
+
+  function editItem(id: string) {
+    const p = load().plan.find((x) => x.id === id);
+    if (!p) return;
+    field("id").value = p.id;
+    field("title").value = p.title;
+    field("date").value = p.date ?? "";
+    field("priority").value = p.priority;
+    field("status").value = p.status;
+    field("url").value = p.url ?? "";
+    field("notes").value = p.notes ?? "";
+    cancel.hidden = false;
+    del.hidden = false;
+    submitBtn.textContent = "Update";
+    form.scrollIntoView({ behavior: "smooth" });
+    field("title").focus();
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const id = String(fd.get("id") || "");
+    const entry = {
+      title: String(fd.get("title")).trim(),
+      date: String(fd.get("date") || "") || undefined,
+      priority: fd.get("priority") as PlanItem["priority"],
+      status: fd.get("status") as PlanItem["status"],
+      url: String(fd.get("url") || "").trim() || undefined,
+      notes: String(fd.get("notes") || "").trim() || undefined,
+    };
+    update((ws) => {
+      if (id) {
+        const p = ws.plan.find((x) => x.id === id);
+        if (p) Object.assign(p, entry);
+      } else {
+        ws.plan.push({ id: uid(), ...entry });
+      }
+    });
+    resetForm();
+    renderAll();
+  });
+  cancel.addEventListener("click", resetForm);
+  del.addEventListener("click", () => {
+    const id = field("id").value;
+    if (!id || !confirm("Delete this item from your plan?")) return;
+    update((ws) => (ws.plan = ws.plan.filter((p) => p.id !== id)));
+    resetForm();
+    renderAll();
+  });
+
+  // ---------- view switching (remembered in the URL hash) ----------
+  const views = ["calendar", "priorities", "sheet"] as const;
+  type View = (typeof views)[number];
+  let view: View = (views as readonly string[]).includes(location.hash.slice(1)) ? (location.hash.slice(1) as View) : "calendar";
+
+  function showView(v: View) {
+    view = v;
+    history.replaceState(null, "", `#${v}`);
+    for (const name of views) document.getElementById(`view-${name}`)!.hidden = name !== v;
+    document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+    renderAll();
+  }
+  document.querySelectorAll<HTMLButtonElement>("[data-view]").forEach((b) =>
+    b.addEventListener("click", () => showView(b.dataset.view as View))
+  );
+
+  // ---------- calendar ----------
+  const now = new Date();
+  let calYear = now.getFullYear();
+  let calMonth = now.getMonth();
+  const iso = (y: number, m: number, d: number) =>
+    `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
+  function renderCalendar() {
+    const plan = load().plan;
+    const first = new Date(calYear, calMonth, 1);
+    document.getElementById("cal-title")!.textContent = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+    const start = new Date(calYear, calMonth, 1 - first.getDay());
+    const today = todayISO();
+    let html = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Shabbos"].map((d) => `<div class="cal-dow">${d}</div>`).join("");
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const key = iso(d.getFullYear(), d.getMonth(), d.getDate());
+      const items = plan
+        .filter((p) => p.date === key)
+        .sort((a, b) => PRIO_RANK[a.priority] - PRIO_RANK[b.priority]);
+      html += `<div class="cal-day${d.getMonth() !== calMonth ? " other" : ""}${key === today ? " today" : ""}" data-date="${key}">
+        <div class="cal-num">${d.getDate()}</div>
+        ${items
+          .map(
+            (p) =>
+              `<span class="cal-item prio-${p.priority}${p.status === "done" ? " done" : ""}" data-id="${esc(p.id)}" title="${esc(p.title)}">${esc(p.title)}</span>`
+          )
+          .join("")}
+      </div>`;
+      if (i === 34 && new Date(start.getFullYear(), start.getMonth(), start.getDate() + 35).getMonth() !== calMonth) break;
+    }
+    document.getElementById("cal-grid")!.innerHTML = html;
+
+    const undated = plan.filter((p) => !p.date && p.status !== "done");
+    document.getElementById("undated")!.innerHTML = undated.length
+      ? `<h3>Not scheduled yet</h3><ul class="resource-list">${undated
+          .map((p) => `<li><span class="ws-title" style="cursor:pointer" data-id="${esc(p.id)}">${esc(p.title)}</span> <span class="badge prio-${p.priority}">${PRIO_LABEL[p.priority]}</span></li>`)
+          .join("")}</ul>`
+      : "";
+  }
+
+  document.getElementById("cal-prev")!.addEventListener("click", () => {
+    calMonth--;
+    if (calMonth < 0) (calMonth = 11), calYear--;
+    renderCalendar();
+  });
+  document.getElementById("cal-next")!.addEventListener("click", () => {
+    calMonth++;
+    if (calMonth > 11) (calMonth = 0), calYear++;
+    renderCalendar();
+  });
+  document.getElementById("view-calendar")!.addEventListener("click", (e) => {
+    const t = e.target as HTMLElement;
+    const item = t.closest("[data-id]") as HTMLElement | null;
+    if (item) return editItem(item.dataset.id!);
+    const day = t.closest(".cal-day") as HTMLElement | null;
+    if (day) {
+      resetForm();
+      field("date").value = day.dataset.date!;
+      form.scrollIntoView({ behavior: "smooth" });
+      field("title").focus();
+    }
+  });
+
+  // ---------- top priorities ----------
+  function renderPriorities() {
+    const open = load().plan.filter((p) => p.status !== "done");
+    const el = document.getElementById("view-priorities")!;
+    if (!open.length) {
+      el.innerHTML = `<p class="empty-state">Nothing open in your plan — add something above.</p>`;
+      return;
+    }
+    const today = todayISO();
+    const byDate = (a: PlanItem, b: PlanItem) => (a.date ?? "9999").localeCompare(b.date ?? "9999");
+    el.innerHTML = (["high", "medium", "low"] as const)
+      .map((prio) => {
+        const items = open.filter((p) => p.priority === prio).sort(byDate);
+        if (!items.length) return "";
+        return `<h3 class="prio-${prio}">${PRIO_LABEL[prio]} priority</h3><ul class="resource-list">${items
+          .map((p) => {
+            const href = safeUrl(p.url);
+            const late = p.date && p.date < today;
+            return `<li data-id="${esc(p.id)}" class="${late ? "is-overdue" : p.date === today ? "is-today" : ""}">
+              <div>${href ? `<a class="resource-title" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(p.title)}</a>` : `<span class="resource-title">${esc(p.title)}</span>`}
+              <span class="badge">${STATUS_LABEL[p.status]}</span></div>
+              <div class="resource-meta">${p.date ? `${late ? "Overdue · " : ""}${esc(fmtDate(p.date))}` : "Not scheduled"}</div>
+              ${p.notes ? `<div class="resource-desc">${esc(p.notes)}</div>` : ""}
+              <div class="ws-actions">
+                ${p.status === "todo" ? `<button class="ws-btn small secondary" data-act="doing">Start</button>` : ""}
+                <button class="ws-btn small" data-act="done">✓ Mark done</button>
+                <button class="ws-btn small secondary" data-act="edit">Edit</button>
+              </div>
+            </li>`;
+          })
+          .join("")}</ul>`;
+      })
+      .join("");
+  }
+  document.getElementById("view-priorities")!.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest("button[data-act]") as HTMLButtonElement | null;
+    if (!btn) return;
+    const id = btn.closest("li")!.dataset.id!;
+    if (btn.dataset.act === "edit") return editItem(id);
+    update((ws) => {
+      const p = ws.plan.find((x) => x.id === id);
+      if (p) p.status = btn.dataset.act as PlanItem["status"];
+    });
+    renderAll();
+  });
+
+  // ---------- spreadsheet ----------
+  let sortKey: keyof PlanItem = "date";
+  let sortDir = 1;
+  const cmp = (a: PlanItem, b: PlanItem) => {
+    if (sortKey === "priority") return (PRIO_RANK[a.priority] - PRIO_RANK[b.priority]) * sortDir;
+    const av = String(a[sortKey] ?? ""), bv = String(b[sortKey] ?? "");
+    if (!av && bv) return 1; // blanks always last
+    if (av && !bv) return -1;
+    return av.localeCompare(bv) * sortDir;
+  };
+
+  function renderSheet() {
+    const rows = [...load().plan].sort(cmp);
+    document.querySelectorAll<HTMLElement>("th[data-sort]").forEach((th) => {
+      const base = th.textContent!.replace(/ [▲▼]$/, "");
+      th.textContent = th.dataset.sort === sortKey ? `${base} ${sortDir > 0 ? "▲" : "▼"}` : base;
+    });
+    const opt = (pairs: Record<string, string>, v: string) =>
+      Object.entries(pairs).map(([k, l]) => `<option value="${k}"${k === v ? " selected" : ""}>${l}</option>`).join("");
+    document.getElementById("sheet-body")!.innerHTML = rows.length
+      ? rows
+          .map(
+            (p) => `<tr data-id="${esc(p.id)}" class="${p.status === "done" ? "is-done" : ""}">
+          <td><input class="ws-title" data-f="title" value="${esc(p.title)}" /></td>
+          <td><input type="date" data-f="date" value="${esc(p.date ?? "")}" /></td>
+          <td><select data-f="priority" class="prio-${p.priority}">${opt(PRIO_LABEL, p.priority)}</select></td>
+          <td><select data-f="status">${opt(STATUS_LABEL, p.status)}</select></td>
+          <td><input type="url" data-f="url" value="${esc(p.url ?? "")}" placeholder="https://…" /></td>
+          <td><input data-f="notes" value="${esc(p.notes ?? "")}" /></td>
+          <td><button class="ws-btn small danger" data-act="delete" aria-label="Delete row">✕</button></td>
+        </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="7" class="empty-state" style="padding:0.8rem">No rows yet — click “+ Add row”.</td></tr>`;
+  }
+
+  document.querySelectorAll<HTMLElement>("th[data-sort]").forEach((th) =>
+    th.addEventListener("click", () => {
+      const k = th.dataset.sort as keyof PlanItem;
+      sortDir = k === sortKey ? -sortDir : 1;
+      sortKey = k;
+      renderSheet();
+    })
+  );
+
+  const sheetBody = document.getElementById("sheet-body")!;
+  sheetBody.addEventListener("change", (e) => {
+    const el = e.target as HTMLInputElement | HTMLSelectElement;
+    const f = el.dataset.f as keyof PlanItem | undefined;
+    if (!f) return;
+    const id = el.closest("tr")!.dataset.id!;
+    update((ws) => {
+      const p = ws.plan.find((x) => x.id === id) as Record<string, unknown> | undefined;
+      if (!p) return;
+      const v = el.value.trim();
+      p[f] = v || (f === "title" ? "(untitled)" : undefined);
+    });
+    // Re-render only for fields that change row styling; keeps focus while tabbing through text cells.
+    if (f === "status" || f === "priority") renderSheet();
+  });
+  sheetBody.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest("button[data-act=delete]");
+    if (!btn) return;
+    const id = btn.closest("tr")!.dataset.id!;
+    if (!confirm("Delete this row?")) return;
+    update((ws) => (ws.plan = ws.plan.filter((p) => p.id !== id)));
+    renderSheet();
+  });
+
+  document.getElementById("add-row")!.addEventListener("click", () => {
+    const id = uid();
+    update((ws) => ws.plan.push({ id, title: "New item", priority: "medium", status: "todo" }));
+    renderSheet();
+    const input = sheetBody.querySelector<HTMLInputElement>(`tr[data-id="${id}"] input[data-f=title]`);
+    input?.focus();
+    input?.select();
+  });
+
+  document.getElementById("csv")!.addEventListener("click", () => {
+    const q = (s: unknown) => `"${String(s ?? "").replace(/"/g, '""')}"`;
+    const rows = [...load().plan].sort(cmp);
+    const csv = [
+      ["Title", "Date", "Priority", "Status", "Link", "Notes"].map(q).join(","),
+      ...rows.map((p) => [p.title, p.date, PRIO_LABEL[p.priority], STATUS_LABEL[p.status], p.url, p.notes].map(q).join(",")),
+    ].join("\r\n");
+    downloadFile(`learning-plan-${todayISO()}.csv`, csv, "text/csv");
+  });
+
+  // ---------- boot ----------
+  function renderAll() {
+    if (view === "calendar") renderCalendar();
+    else if (view === "priorities") renderPriorities();
+    else renderSheet();
+  }
+  showView(view);
+</script>

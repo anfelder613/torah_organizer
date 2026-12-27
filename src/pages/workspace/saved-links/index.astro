@@ -1,0 +1,118 @@
+---
+import WorkspaceShell from "../../../components/WorkspaceShell.astro";
+---
+
+<WorkspaceShell title="Saved Links — My Torah Workspace" current="links">
+  <h1>🔖 Saved Links</h1>
+
+  <form class="ws-form" id="link-form">
+    <input type="hidden" name="id" />
+    <div class="row">
+      <label>Title<input name="title" required placeholder="e.g. R' Schachter on Hilchot Shabbat" /></label>
+      <label>Link<input name="url" type="url" required placeholder="https://…" /></label>
+    </div>
+    <label>Note (optional)<input name="note" placeholder="Why you saved it" /></label>
+    <div class="ws-actions">
+      <button class="ws-btn" type="submit" id="submit-btn">Save link</button>
+      <button class="ws-btn secondary" type="button" id="cancel-edit" hidden>Cancel edit</button>
+    </div>
+  </form>
+
+  <input id="filter" type="search" placeholder="Filter your saved links…" class="ws" style="margin-bottom:1rem" />
+  <ul class="resource-list" id="list"></ul>
+  <p class="empty-state" id="empty" hidden>No saved links yet — add one above.</p>
+</WorkspaceShell>
+
+<script>
+  import { load, update, uid, esc, safeUrl, fmtDate } from "../../../lib/workspace";
+
+  const form = document.getElementById("link-form") as HTMLFormElement;
+  const list = document.getElementById("list")!;
+  const empty = document.getElementById("empty")!;
+  const filter = document.getElementById("filter") as HTMLInputElement;
+  const cancel = document.getElementById("cancel-edit")!;
+  const submitBtn = document.getElementById("submit-btn")!;
+
+  function resetForm() {
+    form.reset();
+    (form.elements.namedItem("id") as HTMLInputElement).value = "";
+    cancel.hidden = true;
+    submitBtn.textContent = "Save link";
+  }
+
+  function render() {
+    const q = filter.value.trim().toLowerCase();
+    const links = [...load().links]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .filter((l) => !q || `${l.title} ${l.url} ${l.note ?? ""}`.toLowerCase().includes(q));
+    empty.hidden = load().links.length > 0;
+    list.innerHTML = links
+      .map((l) => {
+        const href = safeUrl(l.url);
+        return `<li data-id="${esc(l.id)}">
+          <div>${href ? `<a class="resource-title" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(l.title)}</a>` : `<span class="resource-title">${esc(l.title)}</span>`}</div>
+          ${l.note ? `<div class="resource-desc">${esc(l.note)}</div>` : ""}
+          <div class="resource-meta">Saved ${esc(fmtDate(l.createdAt.slice(0, 10)))}</div>
+          <div class="ws-actions">
+            <button class="ws-btn small secondary" data-act="edit">Edit</button>
+            <button class="ws-btn small danger" data-act="delete">Delete</button>
+          </div>
+        </li>`;
+      })
+      .join("");
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const id = String(fd.get("id") || "");
+    const entry = {
+      title: String(fd.get("title")).trim(),
+      url: String(fd.get("url")).trim(),
+      note: String(fd.get("note") || "").trim() || undefined,
+    };
+    update((ws) => {
+      if (id) {
+        const l = ws.links.find((x) => x.id === id);
+        if (l) Object.assign(l, entry);
+      } else {
+        ws.links.push({ id: uid(), createdAt: new Date().toISOString(), ...entry });
+      }
+    });
+    resetForm();
+    render();
+  });
+
+  cancel.addEventListener("click", resetForm);
+  filter.addEventListener("input", render);
+
+  list.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest("button[data-act]") as HTMLButtonElement | null;
+    if (!btn) return;
+    const id = btn.closest("li")!.dataset.id!;
+    if (btn.dataset.act === "delete") {
+      if (!confirm("Delete this saved link?")) return;
+      update((ws) => (ws.links = ws.links.filter((l) => l.id !== id)));
+      render();
+    } else {
+      const l = load().links.find((x) => x.id === id);
+      if (!l) return;
+      (form.elements.namedItem("id") as HTMLInputElement).value = l.id;
+      (form.elements.namedItem("title") as HTMLInputElement).value = l.title;
+      (form.elements.namedItem("url") as HTMLInputElement).value = l.url;
+      (form.elements.namedItem("note") as HTMLInputElement).value = l.note ?? "";
+      cancel.hidden = false;
+      submitBtn.textContent = "Update link";
+      form.scrollIntoView({ behavior: "smooth" });
+    }
+  });
+
+  // Prefill from ?title=&url= (lets other pages link "save this" here later).
+  const params = new URLSearchParams(location.search);
+  if (params.get("url")) {
+    (form.elements.namedItem("url") as HTMLInputElement).value = params.get("url")!;
+    (form.elements.namedItem("title") as HTMLInputElement).value = params.get("title") ?? "";
+  }
+
+  render();
+</script>

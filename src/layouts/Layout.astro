@@ -23,6 +23,7 @@ const { title } = Astro.props;
         <a href={`${import.meta.env.BASE_URL}rabbanim/`}>Rabbanim</a>
         <a href={`${import.meta.env.BASE_URL}google-docs/`}>Google Docs</a>
         <a href={`${import.meta.env.BASE_URL}general-resources/`}>General Resources</a>
+        <a href={`${import.meta.env.BASE_URL}workspace/`} class="ws-nav">My Workspace<span class="ws-due" hidden></span></a>
       </nav>
       <form class="site-search" action={`${import.meta.env.BASE_URL}search/`} method="get" role="search">
         <input type="search" name="q" placeholder="Search…" aria-label="Search resources" />
@@ -31,6 +32,19 @@ const { title } = Astro.props;
     <main>
       <slot />
     </main>
+    <script>
+      // Show a count of due/overdue reminders on the "My Workspace" tab (browser-only data).
+      import { dueCount } from "../lib/workspace";
+      try {
+        const n = dueCount();
+        const el = document.querySelector<HTMLElement>(".ws-due");
+        if (el && n > 0) {
+          el.textContent = String(n);
+          el.title = `${n} reminder${n === 1 ? "" : "s"} due`;
+          el.hidden = false;
+        }
+      } catch {}
+    </script>
     <footer>
       <p>Torah Organizer — a curated resource index.</p>
     </footer>
@@ -83,8 +97,13 @@ const { title } = Astro.props;
     color: var(--fg);
     font-size: 1.1rem;
   }
+  header nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.25rem;
+    min-width: 0;
+  }
   header nav a {
-    margin-left: 1.25rem;
     text-decoration: none;
     color: var(--fg);
   }
@@ -122,6 +141,19 @@ const { title } = Astro.props;
   .home-search input:focus {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
+  }
+  .ws-due {
+    display: inline-block;
+    margin-left: 0.3rem;
+    min-width: 1.2rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: #b3403a;
+    color: #fff;
+    font-size: 0.7rem;
+    line-height: 1.2rem;
+    text-align: center;
+    vertical-align: middle;
   }
   main {
     max-width: 46rem;
