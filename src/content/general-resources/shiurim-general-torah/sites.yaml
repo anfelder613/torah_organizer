@@ -37,3 +37,30 @@ resources:
     url: "https://play.google.com/store/apps/details?id=org.shiurbank.mobile"
     type: other
     description: "ShiurBank's Android app."
+  - title: "YUTorah Online"
+    url: "https://www.yutorah.org/"
+    type: shiur
+    description: "Yeshiva University's library of 250k+ shiurim and articles from RIETS roshei yeshiva and YU-affiliated rabbanim."
+  - title: "TorahAnytime"
+    url: "https://torahanytime.com/"
+    type: shiur
+    format: video
+    description: "Large free library of video and audio shiurim from hundreds of speakers, on every topic."
+  - title: "Kol Halashon"
+    url: "https://www.kolhalashon.com/"
+    type: shiur
+    language: mixed
+    description: "Huge shiur library in Hebrew, English, and Yiddish, with strong Daf Yomi and halacha coverage."
+  - title: "OU Torah"
+    url: "https://outorah.org/"
+    type: shiur
+    description: "Orthodox Union's Torah site: shiurim, articles, and daily learning programs across Tanach, halacha, and Gemara."
+  - title: "AllDaf"
+    url: "https://alldaf.org/"
+    type: shiur
+    description: "OU's Daf Yomi app and site: shiurim on every daf from multiple maggidei shiur, with learning tools."
+  - title: "TorahDownloads"
+    url: "https://torahdownloads.com/"
+    type: shiur
+    format: audio
+    description: "Free downloadable audio shiurim, organized by speaker and topic."
