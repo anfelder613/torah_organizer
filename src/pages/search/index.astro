@@ -1,0 +1,134 @@
+---
+// Full-text search across every resource on the site. Fully static: the index is
+// built into this page as JSON at build time and filtered in the browser by a small
+// inline script — no backend, no search service, no framework.
+import { getCollection } from "astro:content";
+import Layout from "../../layouts/Layout.astro";
+import { SECTION_IDS, SECTION_META, RESOURCE_TYPE_LABELS } from "../../lib/sections";
+
+const base = import.meta.env.BASE_URL;
+
+type Item = {
+  title: string;
+  url: string;
+  type: string;
+  meta: string;
+  description: string;
+  where: string; // "Section › Topic"
+  whereUrl: string;
+};
+
+const items: Item[] = [];
+
+for (const section of SECTION_IDS) {
+  const entries = await getCollection(section);
+  for (const entry of entries) {
+    for (const r of entry.data.resources) {
+      items.push({
+        title: r.title,
+        url: r.url,
+        type: RESOURCE_TYPE_LABELS[r.type] ?? r.type,
+        meta: [r.author, r.language, r.format].filter(Boolean).join(" · "),
+        description: r.description ?? "",
+        where: `${SECTION_META[section].title} › ${entry.data.title}`,
+        whereUrl: `${base}${section}/${entry.id}/`,
+      });
+    }
+  }
+}
+
+// Gemara: index each perek's shiur (individual dapim are just Sefaria text links).
+const perakim = await getCollection("gemara");
+for (const p of perakim) {
+  if (!p.data.shiur) continue;
+  const masechtaSlug = p.id.split("/")[0];
+  items.push({
+    title: p.data.shiur.title,
+    url: p.data.shiur.url,
+    type: RESOURCE_TYPE_LABELS.shiur,
+    meta: p.data.shiur.author ?? "",
+    description: "",
+    where: `Gemara › ${p.data.masechta} › ${p.data.title}`,
+    whereUrl: `${base}gemara/mesechtos/${masechtaSlug}/`,
+  });
+}
+---
+
+<Layout title="Search">
+  <p><a href={base}>Home</a></p>
+  <h1>Search</h1>
+  <input
+    id="q"
+    type="search"
+    placeholder="Search titles, rabbis, descriptions, topics…"
+    autocomplete="off"
+    autofocus
+  />
+  <p id="count" class="resource-meta"></p>
+  <ul id="results" class="resource-list"></ul>
+
+  <script is:inline type="application/json" id="search-data" set:html={JSON.stringify(items)} />
+  <script is:inline>
+    const data = JSON.parse(document.getElementById("search-data").textContent);
+    const input = document.getElementById("q");
+    const list = document.getElementById("results");
+    const count = document.getElementById("count");
+    const norm = (s) => s.toLowerCase().normalize("NFKD").replace(/[֑-ׇ]/g, "");
+    const haystacks = data.map((d) => norm([d.title, d.meta, d.description, d.where, d.type].join(" ")));
+
+    function esc(s) {
+      const el = document.createElement("span");
+      el.textContent = s;
+      return el.innerHTML;
+    }
+
+    function render() {
+      const terms = norm(input.value.trim()).split(/\s+/).filter(Boolean);
+      const url = new URL(location.href);
+      if (terms.length) url.searchParams.set("q", input.value.trim());
+      else url.searchParams.delete("q");
+      history.replaceState(null, "", url);
+
+      if (!terms.length) {
+        list.innerHTML = "";
+        count.textContent = `${data.length} resources indexed.`;
+        return;
+      }
+      const hits = data.filter((_, i) => terms.every((t) => haystacks[i].includes(t)));
+      count.textContent = `${hits.length} result${hits.length === 1 ? "" : "s"}`;
+      list.innerHTML = hits
+        .slice(0, 200)
+        .map(
+          (d) => `<li>
+            <div><a class="resource-title" href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">${esc(d.title)}</a>
+            <span class="badge">${esc(d.type)}</span></div>
+            ${d.meta ? `<div class="resource-meta">${esc(d.meta)}</div>` : ""}
+            ${d.description ? `<div class="resource-desc">${esc(d.description)}</div>` : ""}
+            <div class="resource-meta"><a href="${esc(d.whereUrl)}">${esc(d.where)}</a></div>
+          </li>`
+        )
+        .join("");
+    }
+
+    input.value = new URL(location.href).searchParams.get("q") ?? "";
+    input.addEventListener("input", render);
+    render();
+  </script>
+</Layout>
+
+<style>
+  #q {
+    width: 100%;
+    font: inherit;
+    font-size: 1.05rem;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  #q:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+</style>

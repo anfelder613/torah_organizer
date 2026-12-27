@@ -206,8 +206,11 @@ Consult these before working on related tasks:
   "Hilchot Shabbat (הלכות שבת)") — make sure the font stack renders Hebrew characters
   correctly, but do not build RTL layout support (explicitly out of scope, see PRD §4).
 - Mobile-friendly by default — this is likely read on a phone.
-- No search UI in v1 (explicit non-goal) — navigation is Section → Topic → Resources only.
-  Don't add a search box speculatively.
+- Search: a single static full-text search page at `src/pages/search/index.astro` (added
+  2026-12-27 at the curator's request, superseding the PRD's v1 no-search non-goal). Its
+  index is built into the page as JSON at build time and filtered by a small inline script —
+  keep it that way (no search service, no framework). Primary navigation is still
+  Section → Topic → Resources.
 
 ## Things to avoid (explicit non-goals — see PRD §4 for full list)
 
