@@ -215,7 +215,8 @@ Consult these before working on related tasks:
 ## My Torah Workspace (browser-only personal area)
 
 `src/pages/workspace/` (added 2026-12-27 at the curator's request) is a personal area with
-three folders: Saved Links, Learning Plan (calendar / top-priorities / spreadsheet views),
+three folders: Saved Links (user-made sub-folders, plus an "Add from the site" picker
+that reuses `src/lib/searchIndex.ts`, the same build-time index as the search page), Learning Plan (calendar / top-priorities / spreadsheet views),
 and Reminders (with `.ics` "Add to calendar" export). Its data lives **only in the
 visitor's browser** (`localStorage`, key `torah-workspace-v1`) via `src/lib/workspace.ts` —
 never in YAML or the public repo, and there's still no backend or login. Export/Import

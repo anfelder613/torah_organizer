@@ -80,6 +80,10 @@ const tabs = [
     padding: 1rem;
     margin-bottom: 1.5rem;
   }
+  .ws-form[hidden],
+  .ws-tabs [hidden] {
+    display: none;
+  }
   .ws-form .row {
     display: flex;
     flex-wrap: wrap;
@@ -94,6 +98,7 @@ const tabs = [
     font-size: 0.8rem;
     color: var(--muted);
   }
+  input.ws,
   .ws input,
   .ws select,
   .ws textarea,

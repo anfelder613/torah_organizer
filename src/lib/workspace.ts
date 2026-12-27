@@ -8,7 +8,13 @@ export type SavedLink = {
   title: string;
   url: string;
   note?: string;
+  folderId?: string; // undefined = "Unfiled"
   createdAt: string;
+};
+
+export type LinkFolder = {
+  id: string;
+  name: string;
 };
 
 export type Priority = "high" | "medium" | "low";
@@ -36,28 +42,36 @@ export type Reminder = {
 export type Workspace = {
   version: 1;
   links: SavedLink[];
+  folders: LinkFolder[];
   plan: PlanItem[];
   reminders: Reminder[];
 };
 
 const KEY = "torah-workspace-v1";
 
-const empty = (): Workspace => ({ version: 1, links: [], plan: [], reminders: [] });
+const empty = (): Workspace => ({ version: 1, links: [], folders: [], plan: [], reminders: [] });
 
 export function load(): Workspace {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return empty();
     const data = JSON.parse(raw);
-    return {
-      version: 1,
-      links: Array.isArray(data.links) ? data.links : [],
-      plan: Array.isArray(data.plan) ? data.plan : [],
-      reminders: Array.isArray(data.reminders) ? data.reminders : [],
-    };
+    return normalize(data);
   } catch {
     return empty();
   }
+}
+
+/** Coerce stored/imported data into a Workspace. Fields added later (e.g. `folders`)
+ *  default to empty, so older saves and exports keep working. */
+export function normalize(data: any): Workspace {
+    return {
+      version: 1,
+      links: Array.isArray(data?.links) ? data.links : [],
+      folders: Array.isArray(data?.folders) ? data.folders : [],
+      plan: Array.isArray(data?.plan) ? data.plan : [],
+      reminders: Array.isArray(data?.reminders) ? data.reminders : [],
+    };
 }
 
 export function save(ws: Workspace) {

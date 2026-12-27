@@ -2,56 +2,11 @@
 // Full-text search across every resource on the site. Fully static: the index is
 // built into this page as JSON at build time and filtered in the browser by a small
 // inline script — no backend, no search service, no framework.
-import { getCollection } from "astro:content";
 import Layout from "../../layouts/Layout.astro";
-import { SECTION_IDS, SECTION_META, RESOURCE_TYPE_LABELS } from "../../lib/sections";
+import { buildSearchIndex } from "../../lib/searchIndex";
 
 const base = import.meta.env.BASE_URL;
-
-type Item = {
-  title: string;
-  url: string;
-  type: string;
-  meta: string;
-  description: string;
-  where: string; // "Section › Topic"
-  whereUrl: string;
-};
-
-const items: Item[] = [];
-
-for (const section of SECTION_IDS) {
-  const entries = await getCollection(section);
-  for (const entry of entries) {
-    for (const r of entry.data.resources) {
-      items.push({
-        title: r.title,
-        url: r.url,
-        type: RESOURCE_TYPE_LABELS[r.type] ?? r.type,
-        meta: [r.author, r.language, r.format].filter(Boolean).join(" · "),
-        description: r.description ?? "",
-        where: `${SECTION_META[section].title} › ${entry.data.title}`,
-        whereUrl: `${base}${section}/${entry.id}/`,
-      });
-    }
-  }
-}
-
-// Gemara: index each perek's shiur (individual dapim are just Sefaria text links).
-const perakim = await getCollection("gemara");
-for (const p of perakim) {
-  if (!p.data.shiur) continue;
-  const masechtaSlug = p.id.split("/")[0];
-  items.push({
-    title: p.data.shiur.title,
-    url: p.data.shiur.url,
-    type: RESOURCE_TYPE_LABELS.shiur,
-    meta: p.data.shiur.author ?? "",
-    description: "",
-    where: `Gemara › ${p.data.masechta} › ${p.data.title}`,
-    whereUrl: `${base}gemara/mesechtos/${masechtaSlug}/`,
-  });
-}
+const items = await buildSearchIndex();
 ---
 
 <Layout title="Search">
