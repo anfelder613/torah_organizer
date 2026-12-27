@@ -21,3 +21,19 @@ resources:
     url: "https://mizrachi.org/"
     type: shiur
     description: "Religious Zionist shiurim and publications."
+  - title: "TorahApp"
+    url: "https://torahapp.org/"
+    type: shiur
+    description: "Free all-in-one app (iOS, Android, web) pairing thousands of seforim with 500k+ shiurim from YUTorah and OUTorah, plus daily learning calendars."
+  - title: "ShiurBank"
+    url: "https://www.shiurbank.org/"
+    type: shiur
+    description: "App and site where rebbeim and yeshivas save and share their shiurim (some public, some only for approved talmidim), organized so they stay searchable for years."
+  - title: "ShiurBank (App Store)"
+    url: "https://apps.apple.com/us/app/shiurbank/id6755274859"
+    type: other
+    description: "ShiurBank's iOS app."
+  - title: "ShiurBank (Google Play)"
+    url: "https://play.google.com/store/apps/details?id=org.shiurbank.mobile"
+    type: other
+    description: "ShiurBank's Android app."

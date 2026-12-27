@@ -27,3 +27,11 @@ resources:
     url: "https://www.biu.ac.il/en/about-bar-ilan/jewish-heritage/responsa-project"
     type: other
     description: "The largest searchable database of Torah literature and responsa — subscription required."
+  - title: "Mercava"
+    url: "https://www.themercava.com/"
+    type: other
+    description: "Interactive digital library of Tanach, Mishnah, Talmud, Rambam, and Shulchan Aruch, with tools for building source sheets and lessons."
+  - title: "Sofer.Ai"
+    url: "https://www.sofer.ai/"
+    type: other
+    description: "AI transcription built for Torah shiurim (Hebrew, Aramaic, and English), plus OCR for seforim and source-restricted search. Free basic plan."
